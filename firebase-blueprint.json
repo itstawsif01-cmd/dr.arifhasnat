@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "DoctorProfile": {
+      "title": "DoctorProfile",
+      "description": "Dr. Arif Hasnat's main profile information",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string", "description": "English name" },
+        "nameBn": { "type": "string", "description": "Bengali name" },
+        "titleEn": { "type": "string", "description": "Oncologist title in English" },
+        "titleBn": { "type": "string", "description": "Oncologist title in Bengali" },
+        "subSpecialtyBn": { "type": "string", "description": "Sub-specialty banner description" },
+        "affiliationEn": { "type": "string", "description": "Clinical hospital affiliation in English" },
+        "affiliationBn": { "type": "string", "description": "Clinical hospital affiliation in Bengali" },
+        "aboutEn": { "type": "string", "description": "Detailed bibliography description in English" },
+        "aboutBn": { "type": "string", "description": "Detailed bibliography description in Bengali" },
+        "membershipEn": {
+          "type": "array",
+          "description": "Oncological and professional society registrations list"
+        }
+      },
+      "required": ["nameEn", "nameBn", "titleEn", "titleBn", "subSpecialtyBn", "affiliationEn", "affiliationBn", "aboutEn", "aboutBn", "membershipEn"]
+    },
+    "Degree": {
+      "title": "Degree",
+      "description": "Qualification degree",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "institute": { "type": "string" },
+        "field": { "type": "string" }
+      },
+      "required": ["title", "institute", "field"]
+    },
+    "Chamber": {
+      "title": "Chamber",
+      "description": "Chamber coordinates and daily schedule",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "hospitalName": { "type": "string" },
+        "location": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "days": { "type": "array" },
+        "timeSlot": { "type": "string" },
+        "fee": { "type": "integer" }
+      },
+      "required": ["id", "hospitalName", "location", "address", "phone", "days", "timeSlot", "fee"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Clinical oncology services detail",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "titleBn": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionBn": { "type": "string" },
+        "iconName": { "type": "string" },
+        "symptoms": { "type": "array" }
+      },
+      "required": ["id", "label", "titleBn", "description", "descriptionBn", "iconName", "symptoms"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Patient review or testimonial",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "patientName": { "type": "string" },
+        "rating": { "type": "integer" },
+        "date": { "type": "string" },
+        "comment": { "type": "string" },
+        "commentBn": { "type": "string" }
+      },
+      "required": ["id", "patientName", "rating", "date", "comment"]
+    },
+    "HealthTip": {
+      "title": "HealthTip",
+      "description": "Cancer prevention and healthy living tips",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionBn": { "type": "string" }
+      },
+      "required": ["title", "description", "descriptionBn"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Booked appointment serial for oncology consultations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "patientName": { "type": "string" },
+        "patientPhone": { "type": "string" },
+        "patientAge": { "type": "string" },
+        "chamberId": { "type": "string" },
+        "appointmentDate": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "presentingSymptoms": { "type": "string" },
+        "isFirstVisit": { "type": "boolean" },
+        "serialNumber": { "type": "string" },
+        "status": { "type": "string" },
+        "bookedAt": { "type": "string" }
+      },
+      "required": ["id", "patientName", "patientPhone", "patientAge", "chamberId", "appointmentDate", "timeSlot", "serialNumber", "status", "bookedAt"]
+    }
+  },
+  "firestore": {
+    "doctor_profile/{profileId}": {
+      "schema": "DoctorProfile",
+      "description": "Doctor's profile settings details"
+    },
+    "degrees/{degreeId}": {
+      "schema": "Degree",
+      "description": "Doctor's qualification degrees list"
+    },
+    "chambers/{chamberId}": {
+      "schema": "Chamber",
+      "description": "Doctor's chambers scheduling coordinates list"
+    },
+    "services/{serviceId}": {
+      "schema": "Service",
+      "description": "Oncological medical services details list"
+    },
+    "reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Patient testimonials and recovery stories"
+    },
+    "health_tips/{tipId}": {
+      "schema": "HealthTip",
+      "description": "Oncological prevention/awareness tips list"
+    },
+    "appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Patient chamber registration booked serials"
+    }
+  }
+}

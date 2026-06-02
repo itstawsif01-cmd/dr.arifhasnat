@@ -1,0 +1,170 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net - Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Standard high-security utility functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmailUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmailUser() && (
+        request.auth.token.email == 'itstawsif01@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // 2. DoctorProfile Entity Rules
+    match /doctor_profile/{profileId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidDoctorProfile(incoming());
+    }
+
+    function isValidDoctorProfile(data) {
+      return data.keys().hasAll(['nameEn', 'nameBn', 'titleEn', 'titleBn', 'subSpecialtyBn', 'affiliationEn', 'affiliationBn', 'aboutEn', 'aboutBn', 'membershipEn'])
+          && data.keys().size() == 10
+          && data.nameEn is string && data.nameEn.size() <= 128
+          && data.nameBn is string && data.nameBn.size() <= 128
+          && data.titleEn is string && data.titleEn.size() <= 128
+          && data.titleBn is string && data.titleBn.size() <= 128
+          && data.subSpecialtyBn is string && data.subSpecialtyBn.size() <= 200
+          && data.affiliationEn is string && data.affiliationEn.size() <= 500
+          && data.affiliationBn is string && data.affiliationBn.size() <= 500
+          && data.aboutEn is string && data.aboutEn.size() <= 2000
+          && data.aboutBn is string && data.aboutBn.size() <= 2000
+          && data.membershipEn is list && data.membershipEn.size() <= 20;
+    }
+
+    // 3. Degree Qualification Rules
+    match /degrees/{degreeId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidDegree(incoming());
+    }
+
+    function isValidDegree(data) {
+      return data.keys().hasAll(['title', 'institute', 'field'])
+          && data.keys().size() == 3
+          && data.title is string && data.title.size() <= 128
+          && data.institute is string && data.institute.size() <= 200
+          && data.field is string && data.field.size() <= 200;
+    }
+
+    // 4. Chambers Configuration Rules
+    match /chambers/{chamberId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidChamber(incoming());
+    }
+
+    function isValidChamber(data) {
+      return data.keys().hasAll(['id', 'hospitalName', 'location', 'address', 'phone', 'days', 'timeSlot', 'fee'])
+          && data.keys().size() == 8
+          && data.id is string && data.id.size() <= 64
+          && data.hospitalName is string && data.hospitalName.size() <= 200
+          && data.location is string && data.location.size() <= 200
+          && data.address is string && data.address.size() <= 500
+          && data.phone is string && data.phone.size() <= 32
+          && data.days is list && data.days.size() <= 7
+          && data.timeSlot is string && data.timeSlot.size() <= 128
+          && data.fee is int && data.fee >= 0 && data.fee <= 10000;
+    }
+
+    // 5. Oncology Services Catalog
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidService(incoming());
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['id', 'label', 'titleBn', 'description', 'descriptionBn', 'iconName', 'symptoms'])
+          && data.keys().size() == 7
+          && data.id is string && data.id.size() <= 64
+          && data.label is string && data.label.size() <= 128
+          && data.titleBn is string && data.titleBn.size() <= 128
+          && data.description is string && data.description.size() <= 1000
+          && data.descriptionBn is string && data.descriptionBn.size() <= 1000
+          && data.iconName is string && data.iconName.size() <= 64
+          && data.symptoms is list && data.symptoms.size() <= 20;
+    }
+
+    // 6. Patient Reviews / Testimonials
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidReview(incoming());
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['id', 'patientName', 'rating', 'date', 'comment'])
+          && (data.keys().size() == 5 || (data.keys().size() == 6 && data.keys().hasAll(['commentBn'])))
+          && data.id is string && data.id.size() <= 64
+          && data.patientName is string && data.patientName.size() <= 128
+          && data.rating is int && data.rating >= 1 && data.rating <= 5
+          && data.date is string && data.date.size() <= 64
+          && data.comment is string && data.comment.size() <= 1000
+          && (!data.keys().contains('commentBn') || (data.commentBn is string && data.commentBn.size() <= 1000));
+    }
+
+    // 7. Health Awareness / Cancer Tips
+    match /health_tips/{tipId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidHealthTip(incoming());
+    }
+
+    function isValidHealthTip(data) {
+      return data.keys().hasAll(['title', 'description', 'descriptionBn'])
+          && data.keys().size() == 3
+          && data.title is string && data.title.size() <= 128
+          && data.description is string && data.description.size() <= 1000
+          && data.descriptionBn is string && data.descriptionBn.size() <= 1000;
+    }
+
+    // 8. Appointment Bookings (Protected PII lists)
+    match /appointments/{appointmentId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidAppointment(incoming());
+      allow update, delete: if isAdmin();
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll(['id', 'patientName', 'patientPhone', 'patientAge', 'chamberId', 'appointmentDate', 'timeSlot', 'serialNumber', 'status', 'bookedAt'])
+          && (
+            data.keys().size() == 10 ||
+            (data.keys().size() == 11 && data.keys().hasAll(['presentingSymptoms'])) ||
+            (data.keys().size() == 11 && data.keys().hasAll(['isFirstVisit'])) ||
+            (data.keys().size() == 12 && data.keys().hasAll(['presentingSymptoms', 'isFirstVisit']))
+          )
+          && data.id is string && data.id.size() <= 64
+          && data.patientName is string && data.patientName.size() <= 128
+          && data.patientPhone is string && data.patientPhone.size() <= 32
+          && data.patientAge is string && data.patientAge.size() <= 16
+          && data.chamberId is string && data.chamberId.size() <= 64
+          && data.appointmentDate is string && data.appointmentDate.size() <= 32
+          && data.timeSlot is string && data.timeSlot.size() <= 128
+          && data.serialNumber is string && data.serialNumber.size() <= 32
+          && data.status is string && data.status.size() <= 32
+          && data.bookedAt is string && data.bookedAt.size() <= 64
+          && (!data.keys().contains('presentingSymptoms') || (data.presentingSymptoms is string && data.presentingSymptoms.size() <= 1000))
+          && (!data.keys().contains('isFirstVisit') || (data.isFirstVisit is bool));
+    }
+  }
+}
